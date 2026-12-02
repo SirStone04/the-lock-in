@@ -72,9 +72,23 @@ export default function Today() {
   const { records } = useApp();
   const [date, setDate] = useState(today());
   const [quick, setQuick] = useState<"check" | "close" | null>(null);
-  const missions = records.filter(
-    (r) => r.kind === "mission" && r.date === date,
-  );
+  const missions = records
+    .filter((r) => r.kind === "mission" && r.date === date)
+    .sort((a, b) => {
+      const timeKey = (mission: AppRecord) => {
+        const time =
+          str(mission, "scheduledTime") || str(mission, "plannedTime");
+        const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+        if (!match) return 1440;
+        const hours = Number(match[1]), minutes = Number(match[2]);
+        return hours < 24 && minutes < 60 ? hours * 60 + minutes : 1440;
+      };
+      return (
+        timeKey(a) - timeKey(b) ||
+        a.title.localeCompare(b.title) ||
+        a.id.localeCompare(b.id)
+      );
+    });
   const score = scoreDay(date, records);
   return (
     <>
